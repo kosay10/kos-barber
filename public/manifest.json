@@ -1,0 +1,10 @@
+{
+  "name": "KOSAY — Private Barber",
+  "short_name": "KOSAY",
+  "description": "תספורת פרימיום עד הבית שלך",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "icons": []
+}
