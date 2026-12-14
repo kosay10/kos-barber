@@ -32,6 +32,3 @@ A full-stack appointment booking and management system built with Next.js and Su
 
 Built as a personal project to learn full-stack development with Next.js and Supabase. Not currently running in production.
 
-## Setup
-
-A full non-technical deployment walkthrough (Supabase → GitHub → Vercel) is included in [`DEPLOYMENT.md`](./DEPLOYMENT.md).
