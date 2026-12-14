@@ -1,97 +1,37 @@
-# KOS — New Barber Experience — מדריך העלאה לאוויר
+# KOS Barber — Appointment Booking System
 
-המדריך הזה כתוב בשביל מישהו שלא בהכרח מתכנת. כל שלב הוא לחיצות באתרים, בלי שום שורת קוד.
-לוקח בערך 30-40 דקות בפעם הראשונה.
+A full-stack appointment booking and management system built with Next.js and Supabase, designed for a small service business (barber shop) to manage availability, bookings, and client communication without manual back-and-forth.
 
-**סדר העבודה:** קודם מקימים בסיס נתונים (Supabase) → אז מעלים את הקוד ל-GitHub → אז מחברים ל-Vercel שמפרסם את האתר.
+## Features
 
----
+- **Public booking flow** — clients view live availability and book a slot directly, with automatic 75-minute slot calculation based on the owner's open hours.
+- **Atomic booking function** — bookings are created through a dedicated Postgres function (`book_appointment`, `security definer`) that locks the relevant date row before checking for conflicts, preventing double-booking even under concurrent requests.
+- **Self-service client management** — each client gets a private link (`/manage/[token]`) to view, reschedule, or cancel their own appointment, with a 3-hour cutoff before the appointment time enforced automatically.
+- **Admin dashboard** — a protected area for the owner to manage:
+  - Upcoming appointments (with one-tap navigation/call links)
+  - Availability (open/close days, custom hours, blocked time slots)
+  - Contact form submissions
+  - Appointment history and search
+- **Email notifications** — automatic emails (via Resend) to the owner on every new booking, change, cancellation, or contact form submission.
+- **Row Level Security** — all database access is governed by Postgres RLS policies: public read-only access to availability, write access restricted to authenticated admin sessions, and appointment data accessible only through the server-side service role or an authenticated session — never directly via the public client key.
 
-## שלב 1: יצירת בסיס הנתונים (Supabase) — 10 דקות
+## Tech stack
 
-1. גשו ל-**supabase.com** ← "Start your project" ← הירשמו עם Google/GitHub (חינם).
-2. לחצו **"New project"**. תנו שם (למשל `kosay-barber`), בחרו סיסמה חזקה לבסיס הנתונים ושמרו אותה במקום בטוח, ובחרו region קרוב (Frankfurt/London טוב לישראל).
-3. המתינו כ-2 דקות שהפרויקט יוקם.
-4. בתפריט השמאלי לחצו על **"SQL Editor"** ← **"New query"**.
-5. פתחו את הקובץ `supabase/schema.sql` שנמצא בקבצים שקיבלתם ממני, העתיקו את **כל** התוכן, הדביקו בעורך ה-SQL, ולחצו **"Run"**.
-   - אם זה עבד תראו "Success. No rows returned".
-6. עכשיו ניצור לכם משתמש כניסה לדשבורד הניהול: בתפריט השמאלי לחצו **"Authentication"** ← **"Users"** ← **"Add user"** ← **"Create new user"**. הזינו את המייל שלכם וסיסמה (זה מה שתשתמשו בו כדי להתחבר ל-`/admin/login` באתר). ודאו ש-"Auto Confirm User" מסומן ✅.
-7. לחצו **"Settings"** (⚙️ בתפריט השמאלי) ← **"API"**. שם תראו 3 ערכים שנצטרך בהמשך:
-   - **Project URL**
-   - **anon public** key
-   - **service_role** key (לחצו "Reveal" כדי לראות אותו — שמרו אותו בסוד, אף פעם לא חושפים אותו בפומבי)
+- **Frontend/Backend:** Next.js (App Router), TypeScript
+- **Database/Auth:** Supabase (Postgres, Row Level Security, Auth)
+- **Email:** Resend
+- **Hosting:** Vercel
 
-שמרו את שלושת אלה בצד, נשתמש בהם בשלב 3.
+## Architecture notes
 
----
+- Supabase client/server separation: a browser-safe client using the public anon key, and a server-only admin client using the service role key (never exposed to the client) for operations that must bypass RLS.
+- All secrets (Supabase keys, Resend API key, notification email) are managed via environment variables — none are committed to the repository.
+- Database schema, enums, indexes, and RLS policies are defined in a single versioned SQL file (`supabase/schema.sql`) for repeatable setup.
 
-## שלב 2: התראות במייל (Resend) — 5 דקות
+## Status
 
-1. גשו ל-**resend.com** ← הירשמו (חינם, עד 100 מיילים ביום — מספיק בהחלט).
-2. בדשבורד לחצו **"API Keys"** ← **"Create API Key"** ← תנו שם ולחצו צור. העתיקו את המפתח (מתחיל ב-`re_`) — הוא מוצג פעם אחת בלבד.
-3. זהו לשלב הזה. (אין צורך לאמת דומיין בהתחלה — Resend נותן כתובת שולח זמנית `onboarding@resend.dev` שעובדת מיד).
+Built as a personal project to learn full-stack development with Next.js and Supabase. Not currently running in production.
 
----
+## Setup
 
-## שלב 3: העלאת הקוד ל-GitHub — 10 דקות
-
-1. גשו ל-**github.com** ← הירשמו אם אין לכם חשבון (חינם).
-2. לחצו על ה-**+** למעלה ← **"New repository"**. תנו שם (למשל `kosay-barber`), השאירו **Private** אם תרצו, ולחצו **"Create repository"**.
-3. בעמוד שנפתח לחצו על **"uploading an existing file"**.
-4. גררו לתוך הדפדפן את **כל** התיקייה/קבצים שקיבלתם ממני (או לחצו "choose your files" ובחרו הכל כולל תיקיית `app`, `lib`, `public`, `supabase` וכל שאר הקבצים).
-5. גללו למטה ולחצו **"Commit changes"**.
-
-> **טיפ:** אם אין לכם ניסיון עם גיבוב תיקיות ל-GitHub דרך הדפדפן ותתקלו בקושי — אפשר גם לבקש מחבר/ה שמכיר/ה טכנולוגיה לעזור ברגע הזה, זה שלב חד-פעמי.
-
----
-
-## שלב 4: פרסום האתר (Vercel) — 10 דקות
-
-1. גשו ל-**vercel.com** ← **"Sign Up"** ← התחברו עם **אותו חשבון GitHub** שיצרתם בשלב 3 (זה הכי חלק).
-2. בדשבורד לחצו **"Add New"** ← **"Project"**.
-3. תראו רשימת ה-repositories שלכם מ-GitHub — מצאו את `kosay-barber` ולחצו **"Import"**.
-4. לפני שלוחצים "Deploy" — פתחו את **"Environment Variables"** והזינו את המשתנים הבאים (אחד אחד, שם וערך):
-
-   | שם המשתנה | ערך |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | ה-Project URL מ-Supabase (שלב 1.7) |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ה-anon public key מ-Supabase |
-   | `SUPABASE_SERVICE_ROLE_KEY` | ה-service_role key מ-Supabase |
-   | `RESEND_API_KEY` | המפתח מ-Resend (שלב 2) |
-   | `NOTIFY_EMAIL` | המייל שלכם — לאן יגיעו התראות על תורים חדשים |
-   | `FROM_EMAIL` | `onboarding@resend.dev` |
-   | `NEXT_PUBLIC_APP_URL` | תשאירו זמנית `https://placeholder.vercel.app` — נעדכן בשלב הבא |
-
-5. לחצו **"Deploy"**. המתינו כ-2 דקות. בסיום תקבלו כתובת אתר אמיתית כמו `https://kosay-barber.vercel.app`.
-6. **חשוב:** עכשיו חזרו ל-**Project Settings ← Environment Variables**, ערכו את `NEXT_PUBLIC_APP_URL` לכתובת האמיתית שקיבלתם, ולחצו **"Redeploy"** (בטאב "Deployments" ← שלוש נקודות ← Redeploy) כדי שהלינקים בהודעות המייל יהיו נכונים.
-
-**זהו — האתר באוויר!** 🎉
-
----
-
-## שלב 5: איך משתמשים בזה
-
-### כניסה לניהול (איפה קובעים מתי אתה פנוי)
-גשו ל-`https://הכתובת-שלכם.vercel.app/admin/login`, התחברו עם המייל/סיסמה שיצרתם בשלב 1.6.
-
-בדשבורד יש 4 טאבים:
-- **לוח זמנים** — כל התורים הקרובים, עם כפתור Waze/Maps/חיוג לכל לקוח, וביטול.
-- **ניהול זמינות** — כאן **אתה קובע באילו ימים אתה עובד**: בוחרים תאריך + שעת התחלה/סיום, לוחצים "הוסף יום". המערכת מחשבת אוטומטית את חלוקת התורים (כל 75 דקות). אפשר גם לחסום שעה בודדת בתוך יום פתוח (למשל הפסקה), ואפשר לסגור/למחוק יום.
-- **הודעות** — פניות מטופס יצירת הקשר באתר.
-- **היסטוריה** — חיפוש תורים לפי שם/טלפון (כולל תורים שעברו/בוטלו).
-
-### איך מגיעות ההתראות
-בכל תור חדש, שינוי, ביטול, או הודעת יצירת קשר — תקבלו מייל אוטומטי לכתובת שהגדרתם ב-`NOTIFY_EMAIL`, עם כל הפרטים וקישור ל-Waze/Maps.
-
-### מה הלקוח רואה
-בסיום הזמנה הלקוח מקבל קישור אישי (`/manage/[token]`) שדרכו הוא יכול לראות את התור, לשנות מועד או לבטל — חוץ מ-3 שעות לפני התור (נעילה אוטומטית).
-
----
-
-## שינויים עתידיים
-
-כל שינוי עתידי (טקסטים, צבעים, פיצ'רים נוספים) — פשוט תגידו לי מה לשנות, אני אעדכן את הקבצים, ותעלו את הגרסה המעודכנת ל-GitHub (Vercel יפרסם אוטומטית תוך דקה מכל שינוי).
-
-## הוספת וואטסאפ אוטומטי בעתיד
-
-כרגע ההתראות הן במייל. אם בעתיד תרצה גם הודעת וואטסאפ אוטומטית ללקוח/אליך — זה אפשרי דרך Meta WhatsApp Cloud API או Twilio, אבל דורש תהליך אימות עסקי (בדרך כלל כמה ימים). תגידו לי כשתרצו וניקח את זה בשלב הבא.
+A full non-technical deployment walkthrough (Supabase → GitHub → Vercel) is included in [`DEPLOYMENT.md`](./DEPLOYMENT.md).
